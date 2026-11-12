@@ -1,0 +1,1 @@
+"""AutoClip automated testing package."""

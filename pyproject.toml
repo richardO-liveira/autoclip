@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "autoclip"
+version = "0.1.0"
+description = "AutoClip - Autonomous Long-Form to Viral Shorts Pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "sqlmodel>=0.0.20",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "click>=8.1",
+    "rich>=13.7",
+    "python-dotenv>=1.0",
+    "tenacity>=8.2",
+    "yt-dlp>=2026.10.21",
+    "soundfile>=0.14.0",
+    "numpy>=2.2.6",
+    "scipy>=1.15.3",
+    "faster-whisper>=1.0.0",
+    "google-genai>=0.1.0",
+]
+
+[project.scripts]
+autoclip = "src.cli:cli"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"

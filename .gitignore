@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+storage/
+output/
+.pytest_cache/
+.agents/
+.cache/
+.gemini/
+.gemini
+.bashrc
+.bash_logout
+.profile
+.gitconfig
+autoclip_project.zip

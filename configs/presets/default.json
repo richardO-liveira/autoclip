@@ -1,0 +1,30 @@
+{
+  "creator_id": "default",
+  "name": "Default Entertainment",
+  "platform": "youtube",
+  "layout_mode": "face_tracking_9_16",
+  "camera_crop": null,
+  "gameplay_crop": null,
+  "subtitle_preset": {
+    "font_name": "Montserrat ExtraBold",
+    "font_size": 54,
+    "primary_color": "&H00FFFFFF",
+    "highlight_color": "&H0000FFFF",
+    "outline_color": "&H00000000",
+    "outline_width": 4,
+    "shadow_depth": 2,
+    "alignment": 2,
+    "margin_v": 280,
+    "words_per_line": 3,
+    "uppercase": true
+  },
+  "niche": "entertainment",
+  "focus_prompt": "high energy moments, punchlines, dramatic reactions, key highlights",
+  "min_virality_score": 75.0,
+  "duration_target": [
+    30.0,
+    65.0
+  ],
+  "enable_cold_open": true,
+  "cold_open_duration_seconds": 2.5
+}

@@ -1,0 +1,342 @@
+{
+  "language": "en",
+  "duration_seconds": 60.0,
+  "words": [
+    {
+      "word": "YO",
+      "start": 15.2,
+      "end": 15.5,
+      "probability": 0.98
+    },
+    {
+      "word": "CHAT",
+      "start": 15.6,
+      "end": 15.95,
+      "probability": 0.99
+    },
+    {
+      "word": "LOOK",
+      "start": 16.05,
+      "end": 16.35,
+      "probability": 0.97
+    },
+    {
+      "word": "AT",
+      "start": 16.4,
+      "end": 16.55,
+      "probability": 0.98
+    },
+    {
+      "word": "THIS",
+      "start": 16.6,
+      "end": 16.9,
+      "probability": 0.99
+    },
+    {
+      "word": "PACK",
+      "start": 17.0,
+      "end": 17.4,
+      "probability": 0.96
+    },
+    {
+      "word": "WE",
+      "start": 18.1,
+      "end": 18.3,
+      "probability": 0.97
+    },
+    {
+      "word": "ARE",
+      "start": 18.35,
+      "end": 18.55,
+      "probability": 0.98
+    },
+    {
+      "word": "ABOUT",
+      "start": 18.6,
+      "end": 18.95,
+      "probability": 0.95
+    },
+    {
+      "word": "TO",
+      "start": 19.0,
+      "end": 19.15,
+      "probability": 0.99
+    },
+    {
+      "word": "OPEN",
+      "start": 19.2,
+      "end": 19.6,
+      "probability": 0.98
+    },
+    {
+      "word": "THE",
+      "start": 19.7,
+      "end": 19.85,
+      "probability": 0.99
+    },
+    {
+      "word": "BEST",
+      "start": 19.9,
+      "end": 20.3,
+      "probability": 0.97
+    },
+    {
+      "word": "PACK",
+      "start": 20.35,
+      "end": 20.7,
+      "probability": 0.98
+    },
+    {
+      "word": "IN",
+      "start": 21.0,
+      "end": 21.2,
+      "probability": 0.99
+    },
+    {
+      "word": "THE",
+      "start": 21.25,
+      "end": 21.4,
+      "probability": 0.99
+    },
+    {
+      "word": "GAME",
+      "start": 21.45,
+      "end": 21.9,
+      "probability": 0.97
+    },
+    {
+      "word": "WATCH",
+      "start": 23.0,
+      "end": 23.4,
+      "probability": 0.96
+    },
+    {
+      "word": "THIS",
+      "start": 23.45,
+      "end": 23.8,
+      "probability": 0.98
+    },
+    {
+      "word": "RIGHT",
+      "start": 24.0,
+      "end": 24.3,
+      "probability": 0.97
+    },
+    {
+      "word": "NOW",
+      "start": 24.35,
+      "end": 24.7,
+      "probability": 0.99
+    },
+    {
+      "word": "PLEASE",
+      "start": 26.0,
+      "end": 26.4,
+      "probability": 0.95
+    },
+    {
+      "word": "GIVE",
+      "start": 26.5,
+      "end": 26.8,
+      "probability": 0.96
+    },
+    {
+      "word": "ME",
+      "start": 26.85,
+      "end": 27.05,
+      "probability": 0.99
+    },
+    {
+      "word": "RONALDO",
+      "start": 27.1,
+      "end": 27.8,
+      "probability": 0.94
+    },
+    {
+      "word": "WAIT",
+      "start": 29.8,
+      "end": 30.1,
+      "probability": 0.96
+    },
+    {
+      "word": "NO",
+      "start": 30.15,
+      "end": 30.45,
+      "probability": 0.98
+    },
+    {
+      "word": "WAY",
+      "start": 30.5,
+      "end": 30.85,
+      "probability": 0.97
+    },
+    {
+      "word": "BRO",
+      "start": 30.9,
+      "end": 31.3,
+      "probability": 0.95
+    },
+    {
+      "word": "SIUUU",
+      "start": 31.35,
+      "end": 32.7,
+      "probability": 0.89
+    },
+    {
+      "word": "OH",
+      "start": 32.75,
+      "end": 32.95,
+      "probability": 0.98
+    },
+    {
+      "word": "MY",
+      "start": 33.0,
+      "end": 33.2,
+      "probability": 0.99
+    },
+    {
+      "word": "GOD",
+      "start": 33.25,
+      "end": 33.7,
+      "probability": 0.97
+    },
+    {
+      "word": "WE",
+      "start": 34.5,
+      "end": 34.7,
+      "probability": 0.99
+    },
+    {
+      "word": "ACTUALLY",
+      "start": 34.75,
+      "end": 35.25,
+      "probability": 0.97
+    },
+    {
+      "word": "GOT",
+      "start": 35.3,
+      "end": 35.55,
+      "probability": 0.99
+    },
+    {
+      "word": "HIM",
+      "start": 35.6,
+      "end": 35.95,
+      "probability": 0.98
+    },
+    {
+      "word": "CHAT",
+      "start": 36.5,
+      "end": 36.85,
+      "probability": 0.99
+    },
+    {
+      "word": "DID",
+      "start": 37.0,
+      "end": 37.2,
+      "probability": 0.98
+    },
+    {
+      "word": "YOU",
+      "start": 37.25,
+      "end": 37.45,
+      "probability": 0.99
+    },
+    {
+      "word": "SEE",
+      "start": 37.5,
+      "end": 37.75,
+      "probability": 0.98
+    },
+    {
+      "word": "THAT",
+      "start": 37.8,
+      "end": 38.15,
+      "probability": 0.99
+    },
+    {
+      "word": "THIS",
+      "start": 39.0,
+      "end": 39.3,
+      "probability": 0.97
+    },
+    {
+      "word": "IS",
+      "start": 39.35,
+      "end": 39.55,
+      "probability": 0.99
+    },
+    {
+      "word": "UNREAL",
+      "start": 39.6,
+      "end": 40.2,
+      "probability": 0.96
+    },
+    {
+      "word": "I",
+      "start": 41.0,
+      "end": 41.15,
+      "probability": 0.99
+    },
+    {
+      "word": "CANNOT",
+      "start": 41.2,
+      "end": 41.6,
+      "probability": 0.97
+    },
+    {
+      "word": "BELIEVE",
+      "start": 41.65,
+      "end": 42.15,
+      "probability": 0.98
+    },
+    {
+      "word": "THIS",
+      "start": 42.2,
+      "end": 42.5,
+      "probability": 0.99
+    },
+    {
+      "word": "LEGENDARY",
+      "start": 43.5,
+      "end": 44.2,
+      "probability": 0.95
+    },
+    {
+      "word": "PULL",
+      "start": 44.25,
+      "end": 44.7,
+      "probability": 0.98
+    },
+    {
+      "word": "DROP",
+      "start": 46.0,
+      "end": 46.3,
+      "probability": 0.97
+    },
+    {
+      "word": "A",
+      "start": 46.35,
+      "end": 46.45,
+      "probability": 0.99
+    },
+    {
+      "word": "LIKE",
+      "start": 46.5,
+      "end": 46.85,
+      "probability": 0.98
+    },
+    {
+      "word": "RIGHT",
+      "start": 47.0,
+      "end": 47.3,
+      "probability": 0.97
+    },
+    {
+      "word": "NOW",
+      "start": 47.35,
+      "end": 47.75,
+      "probability": 0.99
+    }
+  ]
+}
