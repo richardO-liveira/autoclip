@@ -1,9 +1,20 @@
 {
+  "profile_version": 2,
   "creator_id": "default",
-  "name": "Default Entertainment",
+  "name": "Diretor Automático",
+  "description": "Enquadramento inteligente automático (1 pessoa em tela cheia, 2 pessoas divididas sem bordas) com legendas personalizáveis.",
+  "content_type": "video",
   "platform": "youtube",
-  "layout_mode": "face_tracking_9_16",
+  "layout_mode": "auto_adaptive",
+  "auto_face_tracking": true,
+  "tracking_mode": "follow_speaker",
+  "auto_relocate_webcam": true,
+  "scene_adaptive_layout": true,
+  "multi_cam_behavior": "auto_split",
+  "camera_stability": "tripod",
+  "no_face_behavior": "letterbox_blur",
   "camera_crop": null,
+  "camera_2_crop": null,
   "gameplay_crop": null,
   "subtitle_preset": {
     "font_name": "Montserrat ExtraBold",
@@ -16,15 +27,21 @@
     "alignment": 2,
     "margin_v": 280,
     "words_per_line": 3,
-    "uppercase": true
+    "uppercase": true,
+    "reveal_mode": "progressive",
+    "pause_split_sec": 0.4,
+    "split_on_punctuation": true,
+    "max_chars_per_line": 22,
+    "linger_sec": 0.2,
+    "active_word_pop": false
   },
-  "niche": "entertainment",
-  "focus_prompt": "high energy moments, punchlines, dramatic reactions, key highlights",
+  "niche": "geral",
+  "focus_prompt": "Selecione os momentos mais envolventes, reações autênticas, explicações claras e clímax da conversa ou vídeo.",
   "min_virality_score": 75.0,
   "duration_target": [
-    30.0,
-    65.0
+    25.0,
+    60.0
   ],
-  "enable_cold_open": true,
+  "enable_cold_open": false,
   "cold_open_duration_seconds": 2.5
 }

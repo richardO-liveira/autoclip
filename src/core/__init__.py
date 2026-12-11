@@ -18,25 +18,36 @@ from src.core.models import (
     TranscriptionWord,
     ViralClipsResponse,
 )
+from src.core.config import (
+    AppPaths,
+    PipelineSettings,
+    default_cpu_threads,
+    discover_ffmpeg,
+    get_paths,
+)
 from src.core.database import (
     DEFAULT_DB_PATH,
     get_engine,
     get_session,
     init_db,
+    reset_engine,
 )
 from src.core.fsm import (
     FSMError,
     InvalidStateTransitionError,
     JobStateMachine,
     LEGAL_TRANSITIONS,
+    atomic_replace_with_retry,
     atomic_write_json,
     determine_resume_state,
     validate_transition,
 )
+from src.core.security import mask_secrets
 from src.core.storage import (
     DiskUsage,
     StorageProtectionError,
     assert_safe_for_deletion,
+    cleanup_job_transient_files,
     get_disk_usage,
     is_watermark_exceeded,
     mark_job_artifacts_deletable,
@@ -44,13 +55,22 @@ from src.core.storage import (
     register_storage_item,
 )
 from src.core.presets import (
+    delete_preset,
     get_preset_path,
+    is_builtin_preset,
+    is_user_preset,
     list_presets,
     load_preset,
     save_preset,
 )
 
 __all__ = [
+    "AppPaths",
+    "PipelineSettings",
+    "default_cpu_threads",
+    "discover_ffmpeg",
+    "get_paths",
+    "mask_secrets",
     "Clip",
     "ClipCandidate",
     "ClipStatus",
@@ -71,22 +91,28 @@ __all__ = [
     "get_engine",
     "get_session",
     "init_db",
+    "reset_engine",
     "FSMError",
     "InvalidStateTransitionError",
     "JobStateMachine",
     "LEGAL_TRANSITIONS",
+    "atomic_replace_with_retry",
     "atomic_write_json",
     "determine_resume_state",
     "validate_transition",
     "DiskUsage",
     "StorageProtectionError",
     "assert_safe_for_deletion",
+    "cleanup_job_transient_files",
     "get_disk_usage",
     "is_watermark_exceeded",
     "mark_job_artifacts_deletable",
     "prune_fifo",
     "register_storage_item",
+    "delete_preset",
     "get_preset_path",
+    "is_builtin_preset",
+    "is_user_preset",
     "list_presets",
     "load_preset",
     "save_preset",

@@ -1,0 +1,1 @@
+"""AutoClip Desktop GUI package."""

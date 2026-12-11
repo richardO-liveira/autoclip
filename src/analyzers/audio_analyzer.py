@@ -7,10 +7,12 @@ for streams of arbitrary length.
 
 import math
 from pathlib import Path
-import subprocess
-from typing import List, Sequence, Union
+import subprocess  # Retained for test monkeypatch compatibility on audio_analyzer.subprocess
+from typing import List, Optional, Sequence, Union
 
 import numpy as np
+
+from src.analyzers.pcm_stream import stream_ffmpeg_pcm_chunks
 
 
 def compute_audio_rms_db(
@@ -31,6 +33,8 @@ def compute_audio_rms_db(
     Returns:
         Decibel value clamped strictly to [-90.0, 0.0] dBFS.
     """
+    if max_amplitude <= 0:
+        raise ValueError(f"max_amplitude must be positive, got {max_amplitude}")
     if len(pcm_samples) == 0:
         return -90.0
 
@@ -68,6 +72,7 @@ def compute_audio_rms_db(
 def compute_audio_rms_curve(
     audio_path: Union[str, Path],
     sample_rate_hz: int = 16000,
+    ffmpeg_path: Optional[str] = None,
 ) -> List[float]:
     """Computes per-second calibrated dBFS RMS curve using streaming FFmpeg PCM decoding.
 
@@ -76,10 +81,14 @@ def compute_audio_rms_curve(
     Args:
         audio_path: Path to source audio or video container (.m4a, .wav, .mp4, etc.).
         sample_rate_hz: Sampling rate for streaming downmix (default: 16000 Hz).
+        ffmpeg_path: Optional explicit FFmpeg binary path.
 
     Returns:
         List of per-second decibel values in [-90.0, 0.0] dBFS.
     """
+    if int(sample_rate_hz) <= 0:
+        raise ValueError(f"sample_rate_hz must be positive, got {sample_rate_hz}")
+
     p = Path(audio_path).resolve()
     if not p.is_file():
         raise FileNotFoundError(f"Audio file not found: {p}")
@@ -87,95 +96,17 @@ def compute_audio_rms_curve(
     bytes_per_sample = 2  # 16-bit PCM
     one_second_bytes = sample_rate_hz * bytes_per_sample
 
-    cmd = [
-        "ffmpeg",
-        "-v",
-        "error",
-        "-i",
-        str(p),
-        "-f",
-        "s16le",
-        "-acodec",
-        "pcm_s16le",
-        "-ac",
-        "1",
-        "-ar",
-        str(sample_rate_hz),
-        "-",
-    ]
-
     curve: List[float] = []
-
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    try:
-        assert proc.stdout is not None
-        while True:
-            chunk = proc.stdout.read(one_second_bytes)
-            if not chunk:
-                break
-
-            # Truncate odd bytes to avoid ValueError in np.frombuffer (MÉDIO-02)
-            if len(chunk) % 2 != 0:
-                chunk = chunk[:(len(chunk) // 2) * 2]
-
-            if not chunk:
-                break
-
-            samples = np.frombuffer(chunk, dtype=np.int16)
-            if len(samples) == 0:
-                break
-
-            db = compute_audio_rms_db(samples)
-            curve.append(db)
-    finally:
-        if proc.stdout:
-            try:
-                proc.stdout.close()
-            except Exception:
-                pass
-        if proc.poll() is None:
-            try:
-                proc.kill()
-            except Exception:
-                pass
-        proc.wait()
+    for chunk in stream_ffmpeg_pcm_chunks(
+        p,
+        chunk_bytes=one_second_bytes,
+        sample_rate_hz=sample_rate_hz,
+        error_context="audio",
+        ffmpeg_path=ffmpeg_path,
+    ):
+        samples = np.frombuffer(chunk, dtype=np.int16)
+        if len(samples) == 0:
+            continue
+        curve.append(compute_audio_rms_db(samples))
 
     return curve
-
-
-def detect_energy_spikes(
-    decibel_curve: List[float],
-    threshold_delta_db: float = 15.0,
-) -> List[float]:
-    """Detect timestamps where sudden acoustic energy jumps occur (Delta-dB >= threshold).
-
-    Args:
-        decibel_curve: List of per-second decibel values.
-        threshold_delta_db: Minimum dB increase between consecutive seconds to register a spike.
-
-    Returns:
-        List of timestamps (seconds) where spikes were detected.
-    """
-    if len(decibel_curve) < 2:
-        return []
-
-    spikes: List[float] = []
-
-    for t in range(1, len(decibel_curve)):
-        prev_db = decibel_curve[t - 1]
-        curr_db = decibel_curve[t]
-
-        # 1. Direct consecutive second jump with minimum audible floor (-45.0 dBFS)
-        delta = curr_db - prev_db
-        if delta >= threshold_delta_db and curr_db >= -45.0:
-            spikes.append(float(t))
-            continue
-
-        # 2. Jump relative to 2-second preceding baseline for multi-second attacks
-        if t >= 2:
-            baseline = min(decibel_curve[t - 2], decibel_curve[t - 1])
-            if (curr_db - baseline) >= threshold_delta_db and curr_db >= -20.0:
-                if not spikes or (t - spikes[-1]) > 1.0:
-                    spikes.append(float(t))
-
-    return spikes

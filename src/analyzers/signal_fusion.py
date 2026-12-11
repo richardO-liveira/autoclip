@@ -5,15 +5,20 @@ into a strictly normalized [0.0, 1.0] composite hype curve. Supports dynamic wei
 when heatmap data is unavailable.
 """
 
+import logging
 import math
 from pathlib import Path
+import subprocess  # Retained for test monkeypatch compatibility on signal_fusion.subprocess
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
-from src.analyzers.audio_analyzer import compute_audio_rms_curve
-from src.analyzers.vad_detector import detect_speech_segments
+from src.analyzers.audio_analyzer import compute_audio_rms_db
+from src.analyzers.pcm_stream import stream_ffmpeg_pcm_chunks
+from src.analyzers.vad_detector import _VadStateTracker
 from src.core.models import NormalizedSignalPoint, SignalsData
+
+logger = logging.getLogger(__name__)
 
 
 def compute_composite_hype_score(
@@ -81,6 +86,8 @@ def _interpolate_heatmap(heatmap_points: List[Dict[str, Any]], target_t: float) 
     intensities: List[float] = []
 
     for p in heatmap_points:
+        if not isinstance(p, dict):
+            continue
         t_val = p.get("timestamp")
         if t_val is None:
             t_val = p.get("start_time")
@@ -133,6 +140,8 @@ def _extract_and_interpolate_heatmap_vectorized(
     intensities: List[float] = []
 
     for p in heatmap_points:
+        if not isinstance(p, dict):
+            continue
         t_val = p.get("timestamp")
         if t_val is None:
             t_val = p.get("start_time")
@@ -176,8 +185,10 @@ def _compute_vad_overlaps_vectorized(
     total_seconds: int,
 ) -> np.ndarray:
     """Compute per-second VAD speech overlap in [0.0, 1.0] using vectorized interval mapping."""
+    if total_seconds <= 0:
+        return np.zeros(0, dtype=np.float64)
     overlap = np.zeros(total_seconds, dtype=np.float64)
-    if not vad_intervals or total_seconds <= 0:
+    if not vad_intervals:
         return overlap
 
     try:
@@ -195,22 +206,94 @@ def _compute_vad_overlaps_vectorized(
         return overlap
 
     valid_intervals = vad_arr[valid_mask]
-    for s, e in valid_intervals:
-        t_start = max(0, int(math.floor(s)))
-        t_end = min(total_seconds, int(math.ceil(e)))
-        if t_start >= total_seconds or t_end <= 0:
-            continue
+    starts = np.clip(valid_intervals[:, 0], 0.0, float(total_seconds))
+    ends = np.clip(valid_intervals[:, 1], 0.0, float(total_seconds))
+    keep = ends > starts
+    if not np.any(keep):
+        return overlap
 
-        ts = np.arange(t_start, t_end, dtype=np.float64)
-        inter_starts = np.maximum(ts, s)
-        inter_ends = np.minimum(ts + 1.0, e)
-        diffs = inter_ends - inter_starts
-        valid_diffs = diffs > 0.0
-        if np.any(valid_diffs):
-            overlap[t_start:t_end] += np.where(valid_diffs, diffs, 0.0)
+    starts = starts[keep]
+    ends = ends[keep]
+    order = np.argsort(starts, kind="mergesort")
+    starts_s = starts[order]
+    ends_s = ends[order]
+    merged_starts: List[float] = []
+    merged_ends: List[float] = []
+    for st, en in zip(starts_s.tolist(), ends_s.tolist()):
+        if merged_starts and st <= merged_ends[-1]:
+            if en > merged_ends[-1]:
+                merged_ends[-1] = en
+        else:
+            merged_starts.append(st)
+            merged_ends.append(en)
+    starts = np.asarray(merged_starts, dtype=np.float64)
+    ends = np.asarray(merged_ends, dtype=np.float64)
+
+    s_idx = np.floor(starts).astype(np.int64)
+    e_idx = np.floor(ends).astype(np.int64)
+
+    same_mask = s_idx == e_idx
+    if np.any(same_mask):
+        bins = s_idx[same_mask]
+        vals = ends[same_mask] - starts[same_mask]
+        in_bounds = (bins >= 0) & (bins < total_seconds)
+        if np.any(in_bounds):
+            np.add.at(overlap, bins[in_bounds], vals[in_bounds])
+
+    diff_mask = ~same_mask
+    if np.any(diff_mask):
+        si = s_idx[diff_mask]
+        ei = e_idx[diff_mask]
+        s_d = starts[diff_mask]
+        e_d = ends[diff_mask]
+
+        left_valid = (si >= 0) & (si < total_seconds)
+        if np.any(left_valid):
+            np.add.at(overlap, si[left_valid], (si[left_valid] + 1.0) - s_d[left_valid])
+
+        right_valid = (ei >= 0) & (ei < total_seconds) & (e_d > ei)
+        if np.any(right_valid):
+            np.add.at(overlap, ei[right_valid], e_d[right_valid] - ei[right_valid])
+
+        full_start = np.clip(si + 1, 0, total_seconds)
+        full_end = np.clip(ei, 0, total_seconds)
+        full_valid = full_end > full_start
+        if np.any(full_valid):
+            diff_arr = np.zeros(total_seconds + 1, dtype=np.float64)
+            np.add.at(diff_arr, full_start[full_valid], 1.0)
+            np.add.at(diff_arr, full_end[full_valid], -1.0)
+            overlap += np.cumsum(diff_arr[:-1])
 
     overlap = np.nan_to_num(overlap, nan=0.0, posinf=1.0, neginf=0.0)
     return np.clip(overlap, 0.0, 1.0)
+
+
+def _has_valid_heatmap_points(heatmap_points: Optional[List[Dict[str, Any]]]) -> bool:
+    """Return True if at least one heatmap point contains a finite timestamp and intensity."""
+    if not heatmap_points:
+        return False
+    for p in heatmap_points:
+        if not isinstance(p, dict):
+            continue
+        t_val = p.get("timestamp")
+        if t_val is None:
+            t_val = p.get("start_time")
+        if t_val is None:
+            t_val = p.get("timestamp_sec")
+        val = p.get("intensity")
+        if val is None:
+            val = p.get("value")
+        if val is None:
+            val = p.get("intensity_0_to_1")
+        if t_val is not None and val is not None:
+            try:
+                ft = float(t_val)
+                fv = float(val)
+                if math.isfinite(ft) and math.isfinite(fv):
+                    return True
+            except (ValueError, TypeError):
+                continue
+    return False
 
 
 def fuse_multimodal_signals(
@@ -243,8 +326,8 @@ def fuse_multimodal_signals(
     Returns:
         SignalsData containing normalized signal points for each second.
     """
-    # Dynamic reweighting if heatmap is missing or empty
-    has_heatmap = bool(heatmap and len(heatmap) > 0)
+    # Dynamic reweighting if heatmap is missing, empty, or contains no valid points
+    has_heatmap = _has_valid_heatmap_points(heatmap)
     if not has_heatmap:
         denom = w_audio + w_vad
         if denom > 0:
@@ -255,7 +338,10 @@ def fuse_multimodal_signals(
             w_vad = 0.5
         w_heat = 0.0
 
-    total_seconds = max(1, int(math.ceil(duration)))
+    safe_duration = float(duration) if (isinstance(duration, (int, float)) and math.isfinite(duration) and duration > 0.0) else (
+        float(len(audio_rms)) if audio_rms else 0.0
+    )
+    total_seconds = max(1, int(math.ceil(safe_duration)))
     timestamps = np.arange(total_seconds, dtype=np.float64)
 
     # 1. Vectorized Audio RMS
@@ -294,7 +380,6 @@ def fuse_multimodal_signals(
             audio_rms_db=float(rounded_db[t]),
             vad_probability=float(rounded_vad[t]),
             heatmap_intensity=float(rounded_heat[t]),
-            chat_density=0.0,
             composite_hype_score=float(rounded_comp[t]),
         )
         for t in range(total_seconds)
@@ -302,10 +387,57 @@ def fuse_multimodal_signals(
 
     return SignalsData(
         video_id=video_id,
-        duration_seconds=float(duration),
+        duration_seconds=safe_duration,
         sampling_rate_hz=1.0,
         signals=points,
     )
+
+
+def analyze_audio_and_vad_single_pass(
+    audio_path: Union[str, Path],
+    sample_rate_hz: int = 16000,
+    window_duration_s: float = 0.030,
+    ffmpeg_path: Optional[str] = None,
+) -> Tuple[List[float], List[Tuple[float, float]]]:
+    """Compute per-second dBFS RMS curve and VAD speech intervals in one FFmpeg PCM decode."""
+    if int(sample_rate_hz) <= 0:
+        raise ValueError(f"sample_rate_hz must be positive, got {sample_rate_hz}")
+
+    p = Path(audio_path).resolve()
+    if not p.is_file():
+        raise FileNotFoundError(f"Audio file not found: {p}")
+
+    frame_samples = max(1, int(round(window_duration_s * sample_rate_hz)))
+    frame_bytes = frame_samples * 2
+    sec_bytes = sample_rate_hz * 2
+
+    tracker = _VadStateTracker(sample_rate_hz=sample_rate_hz)
+    rms_curve: List[float] = []
+    sec_buf = bytearray()
+
+    for raw in stream_ffmpeg_pcm_chunks(
+        p,
+        chunk_bytes=frame_bytes,
+        sample_rate_hz=sample_rate_hz,
+        error_context="single-pass audio",
+        ffmpeg_path=ffmpeg_path,
+    ):
+        samples = np.frombuffer(raw, dtype=np.int16)
+        if len(samples) == 0:
+            continue
+        tracker.process_frame(samples)
+
+        sec_buf.extend(raw)
+        while len(sec_buf) >= sec_bytes:
+            sec_chunk = bytes(sec_buf[:sec_bytes])
+            del sec_buf[:sec_bytes]
+            rms_curve.append(compute_audio_rms_db(np.frombuffer(sec_chunk, dtype=np.int16)))
+
+    if len(sec_buf) >= 2:
+        even_len = (len(sec_buf) // 2) * 2
+        rms_curve.append(compute_audio_rms_db(np.frombuffer(bytes(sec_buf[:even_len]), dtype=np.int16)))
+
+    return rms_curve, tracker.finalize()
 
 
 def analyze_and_fuse_signals(
@@ -313,23 +445,27 @@ def analyze_and_fuse_signals(
     heatmap_data: Optional[List[Dict[str, Any]]] = None,
     video_id: str = "default",
     duration: Optional[float] = None,
+    ffmpeg_path: Optional[str] = None,
 ) -> SignalsData:
-    """Unified pipeline function: computes audio RMS, VAD speech intervals, and fuses signals.
-
-    Args:
-        audio_path: Path to source audio file.
-        heatmap_data: Optional pre-extracted heatmap points.
-        video_id: Video identifier.
-        duration: Optional known duration. If None, derived from audio analysis.
-
-    Returns:
-        Populated SignalsData object.
-    """
+    """Unified pipeline function: computes audio RMS, VAD speech intervals, and fuses signals."""
     p = Path(audio_path).resolve()
-    audio_rms = compute_audio_rms_curve(p)
-    vad_intervals = detect_speech_segments(p)
+    try:
+        audio_rms, vad_intervals = analyze_audio_and_vad_single_pass(p, ffmpeg_path=ffmpeg_path)
+    except RuntimeError as exc:
+        msg_low = str(exc).lower()
+        if any(tok in msg_low for tok in ("does not contain any stream", "output file is empty", "stream specifier")):
+            logger.warning("Áudio ausente/ilegível em %s (%s); usando trilha silenciosa.", p.name, exc)
+            n_pts = max(1, int(math.ceil(duration if (duration and math.isfinite(duration) and duration > 0) else 30.0)))
+            audio_rms = [-90.0] * n_pts
+            vad_intervals = []
+        else:
+            raise
 
-    actual_duration = duration if duration is not None else float(len(audio_rms))
+    actual_duration = (
+        float(duration)
+        if (isinstance(duration, (int, float)) and math.isfinite(duration) and duration > 0.0)
+        else float(len(audio_rms))
+    )
 
     return fuse_multimodal_signals(
         audio_rms=audio_rms,

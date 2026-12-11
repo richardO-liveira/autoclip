@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="ac-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171923" />
+      <stop offset="100%" stop-color="#0b0c10" />
+    </linearGradient>
+    <linearGradient id="ac-amber" x1="20" y1="14" x2="44" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f97316" />
+    </linearGradient>
+    <linearGradient id="ac-cyan" x1="12" y1="22" x2="52" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#ac-bg)" stroke="#2c3140" stroke-width="1.5" />
+  <path d="M11 26V38M15 22V42M49 22V42M53 26V38" stroke="url(#ac-cyan)" stroke-width="2.2" stroke-linecap="round" opacity="0.72" />
+  <rect x="20" y="12" width="24" height="40" rx="5" fill="#10121a" stroke="url(#ac-amber)" stroke-width="2.25" />
+  <path d="M23 18H26.5M23 46H26.5M37.5 18H41M37.5 46H41" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M28.5 26L38.5 32L28.5 38V26Z" fill="url(#ac-amber)" />
+</svg>
